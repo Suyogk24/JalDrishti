@@ -24,11 +24,11 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Landing} />
-      {/* Always allow demo access to dashboards */}
+      {/* Always allow demo access to dashboards for testing */}
       <Route path="/community" component={CommunityDashboard} />
       <Route path="/agent" component={AgentDashboard} />
       <Route path="/admin" component={AdminDashboard} />
-      {/* Authenticated routes when auth is enabled */}
+      {/* Authenticated routes when auth is properly configured */}
       {isAuthenticated && (
         <Route path="/dashboard" component={() => {
           // Route based on user role

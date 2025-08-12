@@ -51,10 +51,19 @@ export default function Landing() {
             <Button 
               onClick={handleLogin}
               size="lg"
-              className="bg-primary hover:bg-blue-700 text-white px-8 py-4 text-lg"
+              className="bg-primary hover:bg-blue-700 text-white px-6 py-4 text-lg"
               data-testid="button-login"
             >
               {tBilingual('login')}
+            </Button>
+            <Button 
+              onClick={handleLogin}
+              size="lg"
+              variant="outline"
+              className="border-primary text-primary hover:bg-primary hover:text-white px-6 py-4 text-lg"
+              data-testid="button-register"
+            >
+              Register | रजिस्टर करें
             </Button>
           </div>
           
