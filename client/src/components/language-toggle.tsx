@@ -1,12 +1,12 @@
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useTranslation, getCurrentLanguage } from "@/lib/i18n";
 
 export function LanguageToggle() {
-  const [currentLang, setCurrentLang] = useState<'en' | 'hi'>('en');
+  const { language, setLanguage } = useTranslation();
 
   const toggleLanguage = () => {
-    setCurrentLang(prev => prev === 'en' ? 'hi' : 'en');
-    // TODO: Implement actual language switching with i18next
+    const newLang = language === 'en' ? 'hi' : 'en';
+    setLanguage(newLang);
   };
 
   return (
@@ -19,7 +19,7 @@ export function LanguageToggle() {
     >
       <i className="fas fa-globe text-gray-600"></i>
       <span className="text-sm font-medium text-gray-700">
-        {currentLang === 'en' ? 'EN/हिं' : 'हिं/EN'}
+        {language === 'en' ? 'EN/हिं' : 'हिं/EN'}
       </span>
     </Button>
   );

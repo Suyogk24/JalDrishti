@@ -23,24 +23,23 @@ function Router() {
 
   return (
     <Switch>
-      {!isAuthenticated ? (
-        <Route path="/" component={Landing} />
-      ) : (
-        <>
-          <Route path="/" component={() => {
-            // Route based on user role
-            if (user?.role === 'admin') {
-              return <AdminDashboard />;
-            } else if (user?.role === 'agent') {
-              return <AgentDashboard />;
-            } else {
-              return <CommunityDashboard />;
-            }
-          }} />
-          <Route path="/community" component={CommunityDashboard} />
-          <Route path="/agent" component={AgentDashboard} />
-          <Route path="/admin" component={AdminDashboard} />
-        </>
+      <Route path="/" component={Landing} />
+      {/* Always allow demo access to dashboards */}
+      <Route path="/community" component={CommunityDashboard} />
+      <Route path="/agent" component={AgentDashboard} />
+      <Route path="/admin" component={AdminDashboard} />
+      {/* Authenticated routes when auth is enabled */}
+      {isAuthenticated && (
+        <Route path="/dashboard" component={() => {
+          // Route based on user role
+          if (user?.role === 'admin') {
+            return <AdminDashboard />;
+          } else if (user?.role === 'agent') {
+            return <AgentDashboard />;
+          } else {
+            return <CommunityDashboard />;
+          }
+        }} />
       )}
       <Route component={NotFound} />
     </Switch>

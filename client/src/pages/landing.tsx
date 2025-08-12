@@ -1,10 +1,20 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { LanguageToggle } from "@/components/language-toggle";
+import { useTranslation } from "@/lib/i18n";
+import { Link } from "wouter";
 
 export default function Landing() {
+  const { t, tBilingual } = useTranslation();
+
   const handleLogin = () => {
     window.location.href = "/api/login";
+  };
+
+  // Demo access for showcasing functionality
+  const handleDemoAccess = (role: 'community' | 'agent' | 'admin') => {
+    // Navigate directly to role-based demo pages
+    window.location.href = `/${role}`;
   };
 
   return (
@@ -28,7 +38,7 @@ export default function Landing() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="text-center mb-12">
           <h2 className="text-4xl font-bold text-gray-900 mb-4">
-            ग्रामीण जल प्रबंधन मंच
+            {tBilingual('waterGuard')}
           </h2>
           <h3 className="text-2xl text-gray-600 mb-6">
             Rural Water Management Platform
@@ -37,14 +47,49 @@ export default function Landing() {
             Community-driven water resource monitoring, reporting, and management 
             for sustainable rural development.
           </p>
-          <Button 
-            onClick={handleLogin}
-            size="lg"
-            className="bg-primary hover:bg-blue-700 text-white px-8 py-4 text-lg"
-            data-testid="button-login"
-          >
-            लॉगिन करें | Login
-          </Button>
+          <div className="flex gap-4 justify-center mb-8">
+            <Button 
+              onClick={handleLogin}
+              size="lg"
+              className="bg-primary hover:bg-blue-700 text-white px-8 py-4 text-lg"
+              data-testid="button-login"
+            >
+              {tBilingual('login')}
+            </Button>
+          </div>
+          
+          {/* Demo Access Section */}
+          <div className="bg-white rounded-xl shadow-sm p-6 max-w-2xl mx-auto">
+            <h4 className="text-lg font-semibold mb-4 text-center">
+              Demo Access | डेमो एक्सेस
+            </h4>
+            <div className="flex gap-3 justify-center flex-wrap">
+              <Button 
+                onClick={() => handleDemoAccess('community')}
+                variant="outline"
+                size="sm"
+                data-testid="button-demo-community"
+              >
+                {tBilingual('community')} Demo
+              </Button>
+              <Button 
+                onClick={() => handleDemoAccess('agent')}
+                variant="outline"
+                size="sm"
+                data-testid="button-demo-agent"
+              >
+                {tBilingual('agent')} Demo
+              </Button>
+              <Button 
+                onClick={() => handleDemoAccess('admin')}
+                variant="outline"
+                size="sm"
+                data-testid="button-demo-admin"
+              >
+                {tBilingual('admin')} Demo
+              </Button>
+            </div>
+          </div>
         </div>
 
         {/* Feature Cards */}

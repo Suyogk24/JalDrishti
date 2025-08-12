@@ -156,7 +156,17 @@
           if (loading) {
             loading.classList.add('hidden');
           }
-        }, 1000);
+        }, 100); // Reduced timeout for faster loading
+      });
+      
+      // Also hide loading when DOM content loads
+      document.addEventListener('DOMContentLoaded', () => {
+        setTimeout(() => {
+          const loading = document.getElementById('app-loading');
+          if (loading) {
+            loading.classList.add('hidden');
+          }
+        }, 500);
       });
       
       // Service Worker Registration
