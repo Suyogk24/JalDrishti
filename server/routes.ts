@@ -271,6 +271,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Add demo page route
+  app.get('/demo', (req, res) => {
+    res.sendFile('demo.html', { root: 'client/public' });
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
