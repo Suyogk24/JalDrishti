@@ -1,0 +1,87 @@
+We are creating a Rural Water Management Platform that solves four main problems:
+ 1. Mapping Problem – Unmapped hamlets and water assets
+ 2. Prediction Problem – No early warning system for shortages/contamination
+ Printed using 
+ChatGPT to PDF, powered by PDFCrowd 
+HTML to PDF API.
+ 20/23
+3. Reporting Problem – No fast way for villagers to report issues
+ 4. Equity Problem – Unfair water distribution
+ The platform must be mobile-friendly, multilingual (English + local languages), offline-capable, and
+ highly visual using maps, dashboards, and heatmaps.
+ User Roles
+ 1. Community Members (low digital literacy)
+ 2. Field Agents (data collectors)
+ 3. Administrators (decision-makers)
+ Frontend Requirements
+ Framework: React + Vite
+ UI Library: Material-UI (MUI) or Ant Design
+ Maps: Leaflet.js or Mapbox
+ State Management: Redux Toolkit or Zustand
+ Internationalization: react-i18next
+ Offline Support: PWA with Service Workers
+ Forms: Formik + Yup
+ Pages & Flow:
+ 1. Login / Signup Page
+ Email/Phone + Password
+ Role selection dropdown
+ OTP-based login for villagers
+ Language toggle
+ 2. Community Member Flow
+ Homepage with 2 large buttons:
+ Report Water Problem
+ View Local Updates
+ Report Problem Form: issue type, photo upload, GPS auto-capture
+ Local Updates: status list (Pending, In Progress, Resolved) with icons/colors
+ 3. Field Agent Flow
+ Homepage: Map of assigned hamlets + task list
+ Mapping Tool: add water assets with GPS + photo + condition
+ Water Testing Form: pH, contamination, etc.
+ Offline Sync Button
+ 4. Admin Flow
+ Printed using 
+ChatGPT to PDF, powered by PDFCrowd 
+HTML to PDF API.
+ 21/23
+Dashboard: Map of all hamlets with color-coded statuses
+ Reports Page: filters + CSV/PDF export
+ Prediction Alerts Page: AI forecast with map overlays
+ Equity Dashboard: heatmaps showing vulnerable areas
+ Settings: manage users, assign tasks
+ Backend Requirements
+ Stack: Node.js + Express (or NestJS) OR Python FastAPI
+ Database: PostgreSQL + PostGIS for spatial data
+ Auth: JWT-based with role-based access
+ APIs:
+ MappingService – asset CRUD operations
+ ReportingService – store problem reports
+ PredictionService – AI-based shortage/contamination predictions
+ EquityService – heatmap generation
+ AuthService – login, signup, OTP
+ GIS Integration
+ Use Leaflet.js (open source) or Mapbox GL JS for map rendering.
+ Fetch hamlet boundaries from ISRO Bhuvan or open-source shapefiles.
+ Support overlay layers: assets, problems, prediction risk zones, equity heatmaps.
+ AI & Data Features
+ Prediction engine using historical rainfall, groundwater, and water quality data.
+ AI model (Random Forest or similar) served via backend API.
+ Risk scores displayed on map overlays.
+ General Requirements
+ Fully responsive (mobile-first) design.
+ Accessibility compliant (WCAG 2.1 AA).
+ Code should be modular, well-documented, and production-ready.
+ Include unit tests (Jest for frontend, Pytest/Jest for backend).
+ Deployable on cloud (AWS / GCP / Azure).
+ Deliverables
+ Printed using 
+ChatGPT to PDF, powered by PDFCrowd 
+HTML to PDF API.
+ 22/23
+Complete frontend (React) + backend (API) code.
+ Database schema (PostgreSQL + PostGIS).
+ Integration with maps, AI service, and reporting module.
+ Multi-language support (English + Hindi as baseline).
+ PWA support for offline mode.
+ Build the project end-to-end so that when deployed, any user (community, field agent, admin) can log
+ in and access their respective functionality — with best UI, smooth navigation, and optimized
+ performance
