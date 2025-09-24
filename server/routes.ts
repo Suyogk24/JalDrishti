@@ -2,13 +2,13 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { 
-  insertProblemReportSchema, 
+import {
+  insertProblemReportSchema,
   insertWaterQualityTestSchema,
   insertWaterAssetSchema,
   insertHamletSchema,
   insertTaskSchema,
-  insertPredictionSchema 
+  insertPredictionSchema,
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -16,7 +16,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // await setupAuth(app);
 
   // Auth routes - temporarily return null for development
-  app.get('/api/auth/user', async (req: any, res) => {
+  app.get("/api/auth/user", async (req: any, res) => {
     try {
       // For development - return null to show landing page
       res.json(null);
@@ -51,16 +51,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/hamlets", isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'admin') {
+      if (user?.role !== "admin") {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
-      
+
       const hamletData = insertHamletSchema.parse(req.body);
       const hamlet = await storage.createHamlet(hamletData);
       res.status(201).json(hamlet);
     } catch (error: any) {
       console.error("Error creating hamlet:", error);
-      res.status(400).json({ message: error.message || "Failed to create hamlet" });
+      res
+        .status(400)
+        .json({ message: error.message || "Failed to create hamlet" });
     }
   });
 
@@ -68,7 +70,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/water-assets", isAuthenticated, async (req, res) => {
     try {
       const { hamletId } = req.query;
-      const assets = hamletId 
+      const assets = hamletId
         ? await storage.getWaterAssetsByHamlet(hamletId as string)
         : await storage.getWaterAssets();
       res.json(assets);
@@ -81,33 +83,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/water-assets", isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
-      if (!user || !['admin', 'agent'].includes(user.role)) {
+      if (!user || !["admin", "agent"].includes(user.role)) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
-      
+
       const assetData = insertWaterAssetSchema.parse(req.body);
       const asset = await storage.createWaterAsset(assetData);
       res.status(201).json(asset);
     } catch (error: any) {
       console.error("Error creating water asset:", error);
-      res.status(400).json({ message: error.message || "Failed to create water asset" });
+      res
+        .status(400)
+        .json({ message: error.message || "Failed to create water asset" });
     }
   });
 
   app.patch("/api/water-assets/:id", isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
-      if (!user || !['admin', 'agent'].includes(user.role)) {
+      if (!user || !["admin", "agent"].includes(user.role)) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
-      
+
       const { id } = req.params;
       const updates = req.body;
       const asset = await storage.updateWaterAsset(id, updates);
       res.json(asset);
     } catch (error: any) {
       console.error("Error updating water asset:", error);
-      res.status(400).json({ message: error.message || "Failed to update water asset" });
+      res
+        .status(400)
+        .json({ message: error.message || "Failed to update water asset" });
     }
   });
 
@@ -119,10 +125,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
 
-      const reports = user.role === 'admin' 
-        ? await storage.getProblemReports()
-        : await storage.getProblemReportsByUser(user.id);
-      
+      const reports =
+        user.role === "admin"
+          ? await storage.getProblemReports()
+          : await storage.getProblemReportsByUser(user.id);
+
       res.json(reports);
     } catch (error) {
       console.error("Error fetching problem reports:", error);
@@ -134,38 +141,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const reportData = {
         ...insertProblemReportSchema.parse(req.body),
-        userId: req.user.claims.sub
+        userId: req.user.claims.sub,
       };
       const report = await storage.createProblemReport(reportData);
       res.status(201).json(report);
     } catch (error: any) {
       console.error("Error creating problem report:", error);
-      res.status(400).json({ message: error.message || "Failed to create problem report" });
+      res
+        .status(400)
+        .json({ message: error.message || "Failed to create problem report" });
     }
   });
 
-  app.patch("/api/problem-reports/:id", isAuthenticated, async (req: any, res) => {
-    try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (!user || !['admin', 'agent'].includes(user.role)) {
-        return res.status(403).json({ message: "Insufficient permissions" });
+  app.patch(
+    "/api/problem-reports/:id",
+    isAuthenticated,
+    async (req: any, res) => {
+      try {
+        const user = await storage.getUser(req.user.claims.sub);
+        if (!user || !["admin", "agent"].includes(user.role)) {
+          return res.status(403).json({ message: "Insufficient permissions" });
+        }
+
+        const { id } = req.params;
+        const updates = req.body;
+        const report = await storage.updateProblemReport(id, updates);
+        res.json(report);
+      } catch (error: any) {
+        console.error("Error updating problem report:", error);
+        res
+          .status(400)
+          .json({
+            message: error.message || "Failed to update problem report",
+          });
       }
-      
-      const { id } = req.params;
-      const updates = req.body;
-      const report = await storage.updateProblemReport(id, updates);
-      res.json(report);
-    } catch (error: any) {
-      console.error("Error updating problem report:", error);
-      res.status(400).json({ message: error.message || "Failed to update problem report" });
-    }
-  });
+    },
+  );
 
   // Water Quality Tests
   app.get("/api/water-quality-tests", isAuthenticated, async (req, res) => {
     try {
       const { assetId } = req.query;
-      const tests = assetId 
+      const tests = assetId
         ? await storage.getWaterQualityTestsByAsset(assetId as string)
         : await storage.getWaterQualityTests();
       res.json(tests);
@@ -175,32 +192,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/water-quality-tests", isAuthenticated, async (req: any, res) => {
-    try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (!user || !['admin', 'agent'].includes(user.role)) {
-        return res.status(403).json({ message: "Insufficient permissions" });
+  app.post(
+    "/api/water-quality-tests",
+    isAuthenticated,
+    async (req: any, res) => {
+      try {
+        const user = await storage.getUser(req.user.claims.sub);
+        if (!user || !["admin", "agent"].includes(user.role)) {
+          return res.status(403).json({ message: "Insufficient permissions" });
+        }
+
+        const testData = {
+          ...insertWaterQualityTestSchema.parse(req.body),
+          testedBy: req.user.claims.sub,
+        };
+        const test = await storage.createWaterQualityTest(testData);
+        res.status(201).json(test);
+      } catch (error: any) {
+        console.error("Error creating water quality test:", error);
+        res
+          .status(400)
+          .json({
+            message: error.message || "Failed to create water quality test",
+          });
       }
-      
-      const testData = {
-        ...insertWaterQualityTestSchema.parse(req.body),
-        testedBy: req.user.claims.sub
-      };
-      const test = await storage.createWaterQualityTest(testData);
-      res.status(201).json(test);
-    } catch (error: any) {
-      console.error("Error creating water quality test:", error);
-      res.status(400).json({ message: error.message || "Failed to create water quality test" });
-    }
-  });
+    },
+  );
 
   // Predictions
   app.get("/api/predictions", isAuthenticated, async (req, res) => {
     try {
       const { active } = req.query;
-      const predictions = active === 'true' 
-        ? await storage.getActivePredictions()
-        : await storage.getPredictions();
+      const predictions =
+        active === "true"
+          ? await storage.getActivePredictions()
+          : await storage.getPredictions();
       res.json(predictions);
     } catch (error) {
       console.error("Error fetching predictions:", error);
@@ -211,16 +237,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/predictions", isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'admin') {
+      if (user?.role !== "admin") {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
-      
+
       const predictionData = insertPredictionSchema.parse(req.body);
       const prediction = await storage.createPrediction(predictionData);
       res.status(201).json(prediction);
     } catch (error: any) {
       console.error("Error creating prediction:", error);
-      res.status(400).json({ message: error.message || "Failed to create prediction" });
+      res
+        .status(400)
+        .json({ message: error.message || "Failed to create prediction" });
     }
   });
 
@@ -232,10 +260,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
 
-      const tasks = user.role === 'admin' 
-        ? await storage.getTasks()
-        : await storage.getTasksByUser(user.id);
-      
+      const tasks =
+        user.role === "admin"
+          ? await storage.getTasks()
+          : await storage.getTasksByUser(user.id);
+
       res.json(tasks);
     } catch (error) {
       console.error("Error fetching tasks:", error);
@@ -246,16 +275,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/tasks", isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'admin') {
+      if (user?.role !== "admin") {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
-      
+
       const taskData = insertTaskSchema.parse(req.body);
       const task = await storage.createTask(taskData);
       res.status(201).json(task);
     } catch (error: any) {
       console.error("Error creating task:", error);
-      res.status(400).json({ message: error.message || "Failed to create task" });
+      res
+        .status(400)
+        .json({ message: error.message || "Failed to create task" });
     }
   });
 
@@ -267,13 +298,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(task);
     } catch (error: any) {
       console.error("Error updating task:", error);
-      res.status(400).json({ message: error.message || "Failed to update task" });
+      res
+        .status(400)
+        .json({ message: error.message || "Failed to update task" });
     }
   });
 
   // Add demo page route
-  app.get('/demo', (req, res) => {
-    res.sendFile('demo.html', { root: 'client/public' });
+  app.get("/demo", (req, res) => {
+    res.sendFile("demo.html", { root: "client/public" });
   });
 
   const httpServer = createServer(app);
