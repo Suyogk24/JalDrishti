@@ -11,11 +11,6 @@ export default function Landing() {
     window.location.href = "/api/login";
   };
 
-  // Demo access for showcasing functionality
-  const handleDemoAccess = (role: 'community' | 'agent' | 'admin') => {
-    // Navigate directly to role-based demo pages
-    window.location.href = `/${role}`;
-  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-green-50">
@@ -65,39 +60,6 @@ export default function Landing() {
             >
               Register | रजिस्टर करें
             </Button>
-          </div>
-          
-          {/* Demo Access Section */}
-          <div className="bg-white rounded-xl shadow-sm p-6 max-w-2xl mx-auto">
-            <h4 className="text-lg font-semibold mb-4 text-center">
-              Demo Access | डेमो एक्सेस
-            </h4>
-            <div className="flex gap-3 justify-center flex-wrap">
-              <Button 
-                onClick={() => handleDemoAccess('community')}
-                variant="outline"
-                size="sm"
-                data-testid="button-demo-community"
-              >
-                {tBilingual('community')} Demo
-              </Button>
-              <Button 
-                onClick={() => handleDemoAccess('agent')}
-                variant="outline"
-                size="sm"
-                data-testid="button-demo-agent"
-              >
-                {tBilingual('agent')} Demo
-              </Button>
-              <Button 
-                onClick={() => handleDemoAccess('admin')}
-                variant="outline"
-                size="sm"
-                data-testid="button-demo-admin"
-              >
-                {tBilingual('admin')} Demo
-              </Button>
-            </div>
           </div>
         </div>
 

@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 
 interface MapComponentProps {
   waterAssets: any[];
+  hamlets?: any[];
   userRole: 'community' | 'agent' | 'admin';
   height?: string;
   onAssetSelect?: (asset: any) => void;
 }
 
-export function MapComponent({ waterAssets, userRole, height = "400px", onAssetSelect }: MapComponentProps) {
+export function MapComponent({ waterAssets, hamlets = [], userRole, height = "400px", onAssetSelect }: MapComponentProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const leafletMapRef = useRef<any>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -74,28 +75,23 @@ export function MapComponent({ waterAssets, userRole, height = "400px", onAssetS
           }
         });
 
-        // Add sample hamlet boundaries for admin view
-        if (userRole === 'admin') {
-          const hamlets = [
-            { name: 'Rampur', coords: [23.0225, 72.5714], risk: 'high' },
-            { name: 'Sundarpur', coords: [23.0425, 72.5914], risk: 'medium' },
-            { name: 'Greenfield', coords: [23.0025, 72.5514], risk: 'low' }
-          ];
-
+        // Add hamlet boundaries for admin view using real data
+        if (userRole === 'admin' && hamlets.length > 0) {
           hamlets.forEach(hamlet => {
-            const color = hamlet.risk === 'high' ? '#D32F2F' : 
-                         hamlet.risk === 'medium' ? '#F57C00' : '#388E3C';
+            const riskColor = hamlet.riskLevel === 'high' ? '#D32F2F' : 
+                             hamlet.riskLevel === 'medium' ? '#F57C00' : '#388E3C';
             
-            L.circle(hamlet.coords as [number, number], {
-              color: color,
-              fillColor: color,
+            L.circle([parseFloat(hamlet.latitude), parseFloat(hamlet.longitude)], {
+              color: riskColor,
+              fillColor: riskColor,
               fillOpacity: 0.2,
               radius: 2000,
               weight: 2
             }).addTo(map).bindPopup(`
               <div class="p-2">
-                <h4 class="font-semibold text-sm">${hamlet.name}</h4>
-                <p class="text-xs text-gray-600">Risk Level: ${hamlet.risk}</p>
+                <h4 class="font-semibold text-sm">${hamlet.name} ${hamlet.nameHindi ? '| ' + hamlet.nameHindi : ''}</h4>
+                <p class="text-xs text-gray-600">Population: ${hamlet.population || 'Unknown'}</p>
+                <p class="text-xs text-gray-600">Risk Level: ${hamlet.riskLevel || 'low'}</p>
               </div>
             `);
           });

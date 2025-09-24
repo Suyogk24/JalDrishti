@@ -283,7 +283,6 @@ export function ProblemReportModal({ isOpen, onClose }: ProblemReportModalProps)
             <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
               <i className="fas fa-camera text-4xl text-gray-400 mb-2"></i>
               <p className="text-gray-600 text-sm">फोटो लें | Tap to take photo</p>
-              <p className="text-xs text-gray-500 mt-1">(Photo upload coming soon)</p>
             </div>
             
             <div className="flex space-x-3 pt-4">

@@ -47,8 +47,8 @@ export default function AgentDashboard() {
   // Sync offline data mutation
   const syncMutation = useMutation({
     mutationFn: async () => {
-      // Simulate offline sync
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // TODO: Implement actual offline sync mechanism
+      // This should sync any pending offline data with the server
       return { success: true };
     },
     onSuccess: () => {

@@ -12,14 +12,18 @@ import {
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Auth middleware - temporarily disabled for development
-  // await setupAuth(app);
+  // Auth middleware - restored for production
+  await setupAuth(app);
 
-  // Auth routes - temporarily return null for development
+  // Auth routes - return authenticated user for production
   app.get("/api/auth/user", async (req: any, res) => {
     try {
-      // For development - return null to show landing page
-      res.json(null);
+      if (!req.isAuthenticated() || !req.user?.claims?.sub) {
+        return res.json(null);
+      }
+
+      const user = await storage.getUser(req.user.claims.sub);
+      res.json(user);
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
@@ -305,9 +309,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Add demo page route
-  app.get("/demo", (req, res) => {
-    res.sendFile("demo.html", { root: "client/public" });
-  });
 
   const httpServer = createServer(app);
   return httpServer;
