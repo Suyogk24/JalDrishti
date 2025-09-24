@@ -3,7 +3,8 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useAuth } from "@/hooks/useAuth";
+import { useRBAC, USER_ROLES } from "@/hooks/use-rbac";
+import { AdminRoute, AgentRoute, CommunityRoute } from "@/components/route-protection";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import CommunityDashboard from "@/pages/community-dashboard";
@@ -11,7 +12,7 @@ import AgentDashboard from "@/pages/agent-dashboard";
 import AdminDashboard from "@/pages/admin-dashboard";
 
 function Router() {
-  const { isAuthenticated, isLoading, user } = useAuth();
+  const { isAuthenticated, isLoading, user } = useRBAC();
 
   if (isLoading) {
     return (
@@ -23,25 +24,41 @@ function Router() {
 
   return (
     <Switch>
-      <Route path="/" component={Landing} />
-      {/* Always allow demo access to dashboards for testing */}
-      <Route path="/community" component={CommunityDashboard} />
-      <Route path="/agent" component={AgentDashboard} />
-      <Route path="/admin" component={AdminDashboard} />
-      {/* Authenticated routes when auth is properly configured */}
-      {isAuthenticated && (
-        <Route path="/dashboard" component={() => {
-          // Route based on user role
-          if (user?.role === 'admin') {
-            return <AdminDashboard />;
-          } else if (user?.role === 'agent') {
-            return <AgentDashboard />;
-          } else {
-            return <CommunityDashboard />;
-          }
-        }} />
+      {isAuthenticated ? (
+        <>
+          <Route path="/" component={() => {
+            // Redirect based on user role
+            if (user?.role === USER_ROLES.ADMIN) {
+              window.location.href = '/admin';
+            } else if (user?.role === USER_ROLES.AGENT) {
+              window.location.href = '/agent';
+            } else {
+              window.location.href = '/community';
+            }
+            return null;
+          }} />
+          <Route path="/community">
+            <CommunityRoute>
+              <CommunityDashboard />
+            </CommunityRoute>
+          </Route>
+          <Route path="/agent">
+            <AgentRoute>
+              <AgentDashboard />
+            </AgentRoute>
+          </Route>
+          <Route path="/admin">
+            <AdminRoute>
+              <AdminDashboard />
+            </AdminRoute>
+          </Route>
+        </>
+      ) : (
+        <>
+          <Route path="/" component={Landing} />
+          <Route component={NotFound} />
+        </>
       )}
-      <Route component={NotFound} />
     </Switch>
   );
 }

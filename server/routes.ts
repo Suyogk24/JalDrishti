@@ -10,6 +10,7 @@ import {
   insertTaskSchema,
   insertPredictionSchema,
 } from "@shared/schema";
+import { USER_ROLES, hasPermission, requirePermission } from "@shared/rbac";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware - restored for production
@@ -55,15 +56,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/hamlets", isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== "admin") {
-        return res.status(403).json({ message: "Insufficient permissions" });
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
       }
+
+      requirePermission(user.role as any, 'CREATE_HAMLET');
 
       const hamletData = insertHamletSchema.parse(req.body);
       const hamlet = await storage.createHamlet(hamletData);
       res.status(201).json(hamlet);
     } catch (error: any) {
       console.error("Error creating hamlet:", error);
+      if (error.message.includes('Access denied')) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
       res
         .status(400)
         .json({ message: error.message || "Failed to create hamlet" });
@@ -87,15 +93,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/water-assets", isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
-      if (!user || !["admin", "agent"].includes(user.role)) {
-        return res.status(403).json({ message: "Insufficient permissions" });
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
       }
+
+      requirePermission(user.role as any, 'CREATE_WATER_ASSET');
 
       const assetData = insertWaterAssetSchema.parse(req.body);
       const asset = await storage.createWaterAsset(assetData);
       res.status(201).json(asset);
     } catch (error: any) {
       console.error("Error creating water asset:", error);
+      if (error.message.includes('Access denied')) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
       res
         .status(400)
         .json({ message: error.message || "Failed to create water asset" });
