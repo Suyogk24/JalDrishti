@@ -4,15 +4,44 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { Navigation } from "@/components/navigation";
 import { MapComponent } from "@/components/map-component";
 import { apiRequest } from "@/lib/queryClient";
-import type { WaterAsset, ProblemReport, Prediction } from "@shared/schema";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import type { WaterAsset, ProblemReport, Prediction, Task, User } from "@shared/schema";
+
+const taskFormSchema = z.object({
+  title: z.string().min(1, "Title is required"),
+  description: z.string().optional(),
+  assignedTo: z.string().min(1, "Agent assignment is required"),
+  type: z.enum(["inspection", "maintenance", "testing", "survey"]),
+  priority: z.enum(["low", "medium", "high"]),
+  dueDate: z.string().optional()
+});
+
+const userFormSchema = z.object({
+  email: z.string().email("Valid email required"),
+  firstName: z.string().min(1, "First name required"),
+  lastName: z.string().min(1, "Last name required"),
+  role: z.enum(["community", "field_agent", "admin"])
+});
 
 export default function AdminDashboard() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [showTaskDialog, setShowTaskDialog] = useState(false);
+  const [showUserDialog, setShowUserDialog] = useState(false);
+  const [showTasksTable, setShowTasksTable] = useState(false);
+  const [showUsersTable, setShowUsersTable] = useState(false);
+  const [editingTask, setEditingTask] = useState<any>(null);
+  const [editingUser, setEditingUser] = useState<any>(null);
 
   // Fetch dashboard stats
   const { data: stats, isLoading: statsLoading } = useQuery<{
@@ -37,8 +66,144 @@ export default function AdminDashboard() {
     queryKey: ["/api/predictions"],
   });
 
+  const { data: tasks = [] } = useQuery<Task[]>({
+    queryKey: ["/api/tasks"],
+  });
+
+  const { data: users = [] } = useQuery<User[]>({
+    queryKey: ["/api/users"],
+  });
+
   const recentReports = problemReports.slice(0, 5);
   const activePredictions = predictions.filter((p) => p.isActive).slice(0, 3);
+  const fieldAgents = users.filter(u => u.role === "field_agent");
+
+  // Forms
+  const taskForm = useForm({
+    resolver: zodResolver(taskFormSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      assignedTo: "",
+      type: "inspection" as const,
+      priority: "medium" as const,
+      dueDate: ""
+    }
+  });
+
+  const userForm = useForm({
+    resolver: zodResolver(userFormSchema),
+    defaultValues: {
+      email: "",
+      firstName: "",
+      lastName: "",
+      role: "community" as const
+    }
+  });
+
+  // Mutations
+  const createTaskMutation = useMutation({
+    mutationFn: (data: any) => apiRequest.post("/api/tasks", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      toast({ title: "Success", description: "Task created successfully" });
+      setShowTaskDialog(false);
+      taskForm.reset();
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to create task", variant: "destructive" });
+    }
+  });
+
+  const updateTaskMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: any }) => apiRequest.patch(`/api/tasks/${id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      toast({ title: "Success", description: "Task updated successfully" });
+      setEditingTask(null);
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to update task", variant: "destructive" });
+    }
+  });
+
+  const deleteTaskMutation = useMutation({
+    mutationFn: (id: string) => apiRequest.delete(`/api/tasks/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      toast({ title: "Success", description: "Task deleted successfully" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to delete task", variant: "destructive" });
+    }
+  });
+
+  const createUserMutation = useMutation({
+    mutationFn: (data: any) => apiRequest.post("/api/admin/users", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({ title: "Success", description: "User created successfully" });
+      setShowUserDialog(false);
+      userForm.reset();
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to create user", variant: "destructive" });
+    }
+  });
+
+  const updateUserMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: any }) => apiRequest.patch(`/api/admin/users/${id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({ title: "Success", description: "User updated successfully" });
+      setEditingUser(null);
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to update user", variant: "destructive" });
+    }
+  });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: (id: string) => apiRequest.delete(`/api/admin/users/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({ title: "Success", description: "User deleted successfully" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to delete user", variant: "destructive" });
+    }
+  });
+
+  // Export function
+  const handleExport = async () => {
+    try {
+      const response = await fetch("/api/admin/export");
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'water_management_report.json';
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      toast({ title: "Success", description: "Report exported successfully" });
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to export report", variant: "destructive" });
+    }
+  };
+
+  const onTaskSubmit = (data: any) => {
+    const taskData = {
+      ...data,
+      dueDate: data.dueDate ? new Date(data.dueDate).toISOString() : undefined
+    };
+    createTaskMutation.mutate(taskData);
+  };
+
+  const onUserSubmit = (data: any) => {
+    createUserMutation.mutate(data);
+  };
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
@@ -219,26 +384,260 @@ export default function AdminDashboard() {
                     variant="outline" 
                     className="w-full justify-start"
                     data-testid="button-export-reports"
+                    onClick={handleExport}
                   >
                     <i className="fas fa-download text-primary mr-3"></i>
                     <span className="text-sm font-medium">Export Reports</span>
                   </Button>
+                  
                   <Button 
                     variant="outline" 
                     className="w-full justify-start"
                     data-testid="button-manage-users"
+                    onClick={() => setShowUsersTable(!showUsersTable)}
                   >
                     <i className="fas fa-users text-primary mr-3"></i>
                     <span className="text-sm font-medium">Manage Users</span>
                   </Button>
+                  
+                  <Dialog open={showUserDialog} onOpenChange={setShowUserDialog}>
+                    <DialogTrigger asChild>
+                      <Button 
+                        variant="outline" 
+                        className="w-full justify-start"
+                        size="sm"
+                      >
+                        <i className="fas fa-plus text-primary mr-2"></i>
+                        <span className="text-xs">Add User</span>
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Add New User</DialogTitle>
+                      </DialogHeader>
+                      <Form {...userForm}>
+                        <form onSubmit={userForm.handleSubmit(onUserSubmit)} className="space-y-4">
+                          <FormField
+                            control={userForm.control}
+                            name="email"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Email</FormLabel>
+                                <FormControl>
+                                  <Input {...field} data-testid="input-user-email" />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <div className="grid grid-cols-2 gap-4">
+                            <FormField
+                              control={userForm.control}
+                              name="firstName"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>First Name</FormLabel>
+                                  <FormControl>
+                                    <Input {...field} data-testid="input-user-firstname" />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={userForm.control}
+                              name="lastName"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Last Name</FormLabel>
+                                  <FormControl>
+                                    <Input {...field} data-testid="input-user-lastname" />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                          <FormField
+                            control={userForm.control}
+                            name="role"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Role</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value}>
+                                  <FormControl>
+                                    <SelectTrigger data-testid="select-user-role">
+                                      <SelectValue placeholder="Select role" />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    <SelectItem value="community">Community User</SelectItem>
+                                    <SelectItem value="field_agent">Field Agent</SelectItem>
+                                    <SelectItem value="admin">Admin</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <div className="flex justify-end space-x-2">
+                            <Button type="button" variant="outline" onClick={() => setShowUserDialog(false)}>Cancel</Button>
+                            <Button type="submit" data-testid="button-create-user" disabled={createUserMutation.isPending}>
+                              {createUserMutation.isPending ? "Creating..." : "Create User"}
+                            </Button>
+                          </div>
+                        </form>
+                      </Form>
+                    </DialogContent>
+                  </Dialog>
+
                   <Button 
                     variant="outline" 
                     className="w-full justify-start"
                     data-testid="button-assign-tasks"
+                    onClick={() => setShowTasksTable(!showTasksTable)}
                   >
                     <i className="fas fa-tasks text-primary mr-3"></i>
-                    <span className="text-sm font-medium">Assign Tasks</span>
+                    <span className="text-sm font-medium">Manage Tasks</span>
                   </Button>
+                  
+                  <Dialog open={showTaskDialog} onOpenChange={setShowTaskDialog}>
+                    <DialogTrigger asChild>
+                      <Button 
+                        variant="outline" 
+                        className="w-full justify-start"
+                        size="sm"
+                      >
+                        <i className="fas fa-plus text-primary mr-2"></i>
+                        <span className="text-xs">Add Task</span>
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Create New Task</DialogTitle>
+                      </DialogHeader>
+                      <Form {...taskForm}>
+                        <form onSubmit={taskForm.handleSubmit(onTaskSubmit)} className="space-y-4">
+                          <FormField
+                            control={taskForm.control}
+                            name="title"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Task Title</FormLabel>
+                                <FormControl>
+                                  <Input {...field} data-testid="input-task-title" />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={taskForm.control}
+                            name="description"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Description</FormLabel>
+                                <FormControl>
+                                  <Input {...field} data-testid="input-task-description" />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <div className="grid grid-cols-2 gap-4">
+                            <FormField
+                              control={taskForm.control}
+                              name="type"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Type</FormLabel>
+                                  <Select onValueChange={field.onChange} value={field.value}>
+                                    <FormControl>
+                                      <SelectTrigger data-testid="select-task-type">
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                      <SelectItem value="inspection">Inspection</SelectItem>
+                                      <SelectItem value="maintenance">Maintenance</SelectItem>
+                                      <SelectItem value="testing">Testing</SelectItem>
+                                      <SelectItem value="survey">Survey</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={taskForm.control}
+                              name="priority"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Priority</FormLabel>
+                                  <Select onValueChange={field.onChange} value={field.value}>
+                                    <FormControl>
+                                      <SelectTrigger data-testid="select-task-priority">
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                      <SelectItem value="low">Low</SelectItem>
+                                      <SelectItem value="medium">Medium</SelectItem>
+                                      <SelectItem value="high">High</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                          <FormField
+                            control={taskForm.control}
+                            name="assignedTo"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Assign to Agent</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value}>
+                                  <FormControl>
+                                    <SelectTrigger data-testid="select-task-agent">
+                                      <SelectValue placeholder="Select field agent" />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    {fieldAgents.map((agent) => (
+                                      <SelectItem key={agent.id} value={agent.id!}>
+                                        {agent.firstName} {agent.lastName}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={taskForm.control}
+                            name="dueDate"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Due Date</FormLabel>
+                                <FormControl>
+                                  <Input type="date" {...field} data-testid="input-task-due-date" />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <div className="flex justify-end space-x-2">
+                            <Button type="button" variant="outline" onClick={() => setShowTaskDialog(false)}>Cancel</Button>
+                            <Button type="submit" data-testid="button-create-task" disabled={createTaskMutation.isPending}>
+                              {createTaskMutation.isPending ? "Creating..." : "Create Task"}
+                            </Button>
+                          </div>
+                        </form>
+                      </Form>
+                    </DialogContent>
+                  </Dialog>
                 </div>
               </CardContent>
             </Card>
