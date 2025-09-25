@@ -40,6 +40,8 @@ export function MapComponent({ waterAssets, hamlets = [], userRole, height = "40
           attribution: '© OpenStreetMap contributors'
         }).addTo(map);
 
+        console.log('Map initialized, adding data...', { waterAssets: waterAssets.length, hamlets: hamlets.length });
+        
         // Add water assets as markers
         waterAssets.forEach(asset => {
           const color = getAssetColor(asset.status);
@@ -100,12 +102,14 @@ export function MapComponent({ waterAssets, hamlets = [], userRole, height = "40
         setIsLoading(false);
       } catch (error) {
         console.error('Error initializing map:', error);
+        console.log('Water assets:', waterAssets);
+        console.log('Hamlets:', hamlets);
         setIsLoading(false);
       }
     };
 
     // Delay initialization to ensure DOM is ready
-    const timer = setTimeout(initializeMap, 100);
+    const timer = setTimeout(initializeMap, 300);
 
     return () => {
       isMounted = false;
@@ -115,7 +119,7 @@ export function MapComponent({ waterAssets, hamlets = [], userRole, height = "40
         leafletMapRef.current = null;
       }
     };
-  }, [waterAssets, userRole, onAssetSelect]);
+  }, [waterAssets, hamlets, userRole, onAssetSelect]);
 
   const getAssetColor = (status: string) => {
     switch (status) {
