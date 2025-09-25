@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth, verifyFirebaseToken, isAuthenticated } from "./firebaseAuth";
 import {
   insertProblemReportSchema,
   insertWaterQualityTestSchema,
@@ -16,23 +16,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware - restored for production
   await setupAuth(app);
 
-  // Auth routes - return authenticated user for production
-  app.get("/api/auth/user", async (req: any, res) => {
-    try {
-      if (!req.isAuthenticated() || !req.user?.claims?.sub) {
-        return res.json(null);
-      }
-
-      const user = await storage.getUser(req.user.claims.sub);
-      res.json(user);
-    } catch (error) {
-      console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
-    }
-  });
+  // Firebase auth routes are handled in setupAuth function
 
   // Dashboard stats
-  app.get("/api/dashboard/stats", isAuthenticated, async (req, res) => {
+  app.get("/api/dashboard/stats", verifyFirebaseToken, async (req, res) => {
     try {
       const stats = await storage.getDashboardStats();
       res.json(stats);
@@ -43,7 +30,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Hamlets
-  app.get("/api/hamlets", isAuthenticated, async (req, res) => {
+  app.get("/api/hamlets", verifyFirebaseToken, async (req, res) => {
     try {
       const hamlets = await storage.getHamlets();
       res.json(hamlets);
@@ -53,9 +40,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/hamlets", isAuthenticated, async (req: any, res) => {
+  app.post("/api/hamlets", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      const user = await storage.getUser(req.user.uid);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -77,7 +64,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Water Assets
-  app.get("/api/water-assets", isAuthenticated, async (req, res) => {
+  app.get("/api/water-assets", verifyFirebaseToken, async (req, res) => {
     try {
       const { hamletId } = req.query;
       const assets = hamletId
@@ -90,9 +77,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/water-assets", isAuthenticated, async (req: any, res) => {
+  app.post("/api/water-assets", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      const user = await storage.getUser(req.user.uid);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -113,9 +100,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/water-assets/:id", isAuthenticated, async (req: any, res) => {
+  app.patch("/api/water-assets/:id", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      const user = await storage.getUser(req.user.uid);
       if (!user || !["admin", "agent"].includes(user.role)) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
@@ -133,9 +120,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Problem Reports
-  app.get("/api/problem-reports", isAuthenticated, async (req: any, res) => {
+  app.get("/api/problem-reports", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      const user = await storage.getUser(req.user.uid);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -152,11 +139,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/problem-reports", isAuthenticated, async (req: any, res) => {
+  app.post("/api/problem-reports", verifyFirebaseToken, async (req: any, res) => {
     try {
       const reportData = {
         ...insertProblemReportSchema.parse(req.body),
-        userId: req.user.claims.sub,
+        userId: req.user.uid,
       };
       const report = await storage.createProblemReport(reportData);
       res.status(201).json(report);
@@ -170,10 +157,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch(
     "/api/problem-reports/:id",
-    isAuthenticated,
+    verifyFirebaseToken,
     async (req: any, res) => {
       try {
-        const user = await storage.getUser(req.user.claims.sub);
+        const user = await storage.getUser(req.user.uid);
         if (!user || !["admin", "agent"].includes(user.role)) {
           return res.status(403).json({ message: "Insufficient permissions" });
         }
@@ -194,7 +181,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   );
 
   // Water Quality Tests
-  app.get("/api/water-quality-tests", isAuthenticated, async (req, res) => {
+  app.get("/api/water-quality-tests", verifyFirebaseToken, async (req, res) => {
     try {
       const { assetId } = req.query;
       const tests = assetId
@@ -209,17 +196,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post(
     "/api/water-quality-tests",
-    isAuthenticated,
+    verifyFirebaseToken,
     async (req: any, res) => {
       try {
-        const user = await storage.getUser(req.user.claims.sub);
+        const user = await storage.getUser(req.user.uid);
         if (!user || !["admin", "agent"].includes(user.role)) {
           return res.status(403).json({ message: "Insufficient permissions" });
         }
 
         const testData = {
           ...insertWaterQualityTestSchema.parse(req.body),
-          testedBy: req.user.claims.sub,
+          testedBy: req.user.uid,
         };
         const test = await storage.createWaterQualityTest(testData);
         res.status(201).json(test);
@@ -235,7 +222,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   );
 
   // Predictions
-  app.get("/api/predictions", isAuthenticated, async (req, res) => {
+  app.get("/api/predictions", verifyFirebaseToken, async (req, res) => {
     try {
       const { active } = req.query;
       const predictions =
@@ -249,9 +236,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/predictions", isAuthenticated, async (req: any, res) => {
+  app.post("/api/predictions", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      const user = await storage.getUser(req.user.uid);
       if (user?.role !== "admin") {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
@@ -268,9 +255,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Tasks
-  app.get("/api/tasks", isAuthenticated, async (req: any, res) => {
+  app.get("/api/tasks", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      const user = await storage.getUser(req.user.uid);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -287,9 +274,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/tasks", isAuthenticated, async (req: any, res) => {
+  app.post("/api/tasks", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      const user = await storage.getUser(req.user.uid);
       if (user?.role !== "admin") {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
@@ -305,7 +292,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/tasks/:id", isAuthenticated, async (req: any, res) => {
+  app.patch("/api/tasks/:id", verifyFirebaseToken, async (req: any, res) => {
     try {
       const { id } = req.params;
       const updates = req.body;
