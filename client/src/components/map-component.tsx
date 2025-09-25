@@ -22,6 +22,16 @@ export function MapComponent({ waterAssets = [], hamlets = [], userRole, height 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Memoize color function - MUST be defined before processedAssets
+  const getAssetColor = useMemo(() => (status: string) => {
+    switch (status) {
+      case 'functional': return '#388E3C';
+      case 'needs-maintenance': return '#F57C00';
+      case 'non-functional': return '#D32F2F';
+      default: return '#757575';
+    }
+  }, []);
+
   // Memoize processed data to prevent unnecessary re-calculations
   const processedAssets = useMemo(() => {
     return waterAssets.map(asset => ({
@@ -30,7 +40,7 @@ export function MapComponent({ waterAssets = [], hamlets = [], userRole, height 
       lng: parseFloat(asset.longitude) || 72.5714,
       color: getAssetColor(asset.status)
     }));
-  }, [waterAssets]);
+  }, [waterAssets, getAssetColor]);
 
   const processedHamlets = useMemo(() => {
     return hamlets.map(hamlet => ({
@@ -131,16 +141,6 @@ export function MapComponent({ waterAssets = [], hamlets = [], userRole, height 
       }
     };
   }, [processedAssets, processedHamlets, userRole, onAssetSelect]);
-
-  // Memoize color function
-  const getAssetColor = useMemo(() => (status: string) => {
-    switch (status) {
-      case 'functional': return '#388E3C';
-      case 'needs-maintenance': return '#F57C00';
-      case 'non-functional': return '#D32F2F';
-      default: return '#757575';
-    }
-  }, []);
 
   if (error) {
     return (
