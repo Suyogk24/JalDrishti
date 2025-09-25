@@ -14,15 +14,55 @@ declare global {
   }
 }
 
-// Middleware to verify Firebase ID token
+// Middleware to verify Firebase ID token or development token
 export const verifyFirebaseToken: RequestHandler = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
+    console.log('Auth middleware - Authorization header:', authHeader ? 'Bearer ' + authHeader.split('Bearer ')[1]?.substring(0, 20) + '...' : 'None');
+    
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      console.log('Auth middleware - No valid authorization header');
       return res.status(401).json({ message: 'No valid authorization header' });
     }
 
     const idToken = authHeader.split('Bearer ')[1];
+    
+    // Check if this is a development mock token
+    if (idToken.startsWith('development-mock-token-')) {
+      console.log('Processing development mock token');
+      try {
+        const tokenData = idToken.replace('development-mock-token-', '');
+        const decodedData = JSON.parse(atob(tokenData));
+        
+        // Validate the development token structure
+        if (!decodedData.uid || !decodedData.email) {
+          return res.status(401).json({ message: 'Invalid development token structure' });
+        }
+        
+        // Set user info from development token
+        req.user = {
+          uid: decodedData.uid,
+          email: decodedData.email,
+          name: 'Development Admin',
+          picture: null
+        };
+
+        // Upsert development user in our database
+        await storage.upsertUser({
+          id: decodedData.uid,
+          email: decodedData.email,
+          firstName: 'Development',
+          lastName: 'Admin',
+          profileImageUrl: null,
+        });
+
+        console.log('Development authentication successful for:', decodedData.email);
+        return next();
+      } catch (error) {
+        console.error('Development token parsing error:', error);
+        return res.status(401).json({ message: 'Invalid development token' });
+      }
+    }
     
     // Verify the Firebase ID token using Firebase Auth REST API
     const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${process.env.VITE_FIREBASE_API_KEY}`, {

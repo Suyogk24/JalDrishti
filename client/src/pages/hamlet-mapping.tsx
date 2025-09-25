@@ -15,15 +15,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { MapPin, Save, X } from "lucide-react";
-import { useAuth } from "@/hooks/use-rbac";
-
 // You'll need to set your Mapbox access token
 // Add this to your environment variables: VITE_MAPBOX_ACCESS_TOKEN
 const MAPBOX_ACCESS_TOKEN = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN || 'pk.eyJ1IjoibWFwYm94IiwiYSI6ImNpejY4NXVycTA2emYycXBndHRqcmZ3N3gifQ.rJcFIG214AriISLbB6B5aw';
 
 interface HamletFormData extends Omit<InsertHamlet, 'latitude' | 'longitude'> {
-  latitude: number;
-  longitude: number;
+  latitude: string;
+  longitude: string;
 }
 
 export default function HamletMapping() {
@@ -31,16 +29,14 @@ export default function HamletMapping() {
   const map = useRef<mapboxgl.Map | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [mapError, setMapError] = useState<string | null>(null);
+  const [useManualEntry, setUseManualEntry] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { user } = useAuth();
 
   // Form setup
   const form = useForm<HamletFormData>({
-    resolver: zodResolver(insertHamletSchema.extend({
-      latitude: insertHamletSchema.shape.latitude.transform(Number),
-      longitude: insertHamletSchema.shape.longitude.transform(Number),
-    })),
+    resolver: zodResolver(insertHamletSchema),
     defaultValues: {
       name: "",
       nameHindi: "",
@@ -48,6 +44,8 @@ export default function HamletMapping() {
       riskLevel: "low",
       region: "",
       notes: "",
+      latitude: "",
+      longitude: "",
     },
   });
 
@@ -60,7 +58,7 @@ export default function HamletMapping() {
   const { data: agents = [] } = useQuery<any[]>({
     queryKey: ['/api/users'],
     select: (data: any[]) => data.filter(u => u.role === 'agent'),
-    enabled: false, // Disable for now, will implement later
+    enabled: true, // Enable agent fetching
   });
 
   // Create hamlet mutation
@@ -90,35 +88,64 @@ export default function HamletMapping() {
 
   // Initialize map
   useEffect(() => {
-    if (!mapContainer.current) return;
+    if (!mapContainer.current || useManualEntry) return;
 
-    mapboxgl.accessToken = MAPBOX_ACCESS_TOKEN;
+    try {
+      mapboxgl.accessToken = MAPBOX_ACCESS_TOKEN;
 
-    map.current = new mapboxgl.Map({
-      container: mapContainer.current,
-      style: 'mapbox://styles/mapbox/satellite-streets-v12',
-      center: [77.5946, 12.9716], // Bangalore, India as default center
-      zoom: 8
-    });
-
-    // Add click handler for placing new hamlet markers
-    map.current.on('click', (e) => {
-      const { lng, lat } = e.lngLat;
-      setSelectedLocation({ lat, lng });
-      setShowForm(true);
+      // Check WebGL support
+      const canvas = document.createElement('canvas');
+      const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
       
-      // Update form with coordinates
-      form.setValue('latitude', lat);
-      form.setValue('longitude', lng);
+      if (!gl) {
+        console.warn('WebGL not supported, falling back to manual entry');
+        setMapError('WebGL not supported in this environment');
+        setUseManualEntry(true);
+        return;
+      }
 
-      // Add temporary marker
-      new mapboxgl.Marker({ color: 'red' })
-        .setLngLat([lng, lat])
-        .addTo(map.current!);
-    });
+      map.current = new mapboxgl.Map({
+        container: mapContainer.current,
+        style: 'mapbox://styles/mapbox/satellite-streets-v12',
+        center: [77.5946, 12.9716], // Bangalore, India as default center
+        zoom: 8,
+        // Add error handling
+        failIfMajorPerformanceCaveat: false
+      });
 
-    return () => map.current?.remove();
-  }, [form]);
+      map.current.on('error', (e) => {
+        console.error('Mapbox error:', e);
+        setMapError('Map failed to load. Using manual entry mode.');
+        setUseManualEntry(true);
+      });
+
+      map.current.on('load', () => {
+        setMapError(null);
+      });
+
+      // Add click handler for placing new hamlet markers
+      map.current.on('click', (e) => {
+        const { lng, lat } = e.lngLat;
+        setSelectedLocation({ lat, lng });
+        setShowForm(true);
+        
+        // Update form with coordinates
+        form.setValue('latitude', lat.toString());
+        form.setValue('longitude', lng.toString());
+
+        // Add temporary marker
+        new mapboxgl.Marker({ color: 'red' })
+          .setLngLat([lng, lat])
+          .addTo(map.current!);
+      });
+
+      return () => map.current?.remove();
+    } catch (error) {
+      console.error('Failed to initialize map:', error);
+      setMapError('Failed to initialize map. Using manual entry mode.');
+      setUseManualEntry(true);
+    }
+  }, [form, useManualEntry]);
 
   // Add existing hamlet markers
   useEffect(() => {
@@ -146,7 +173,17 @@ export default function HamletMapping() {
   }, [hamlets]);
 
   const onSubmit = (data: HamletFormData) => {
-    if (!selectedLocation) {
+    if (useManualEntry) {
+      // For manual entry, validate coordinates are provided
+      if (!data.latitude || !data.longitude) {
+        toast({
+          title: "Error",
+          description: "Please provide latitude and longitude coordinates",
+          variant: "destructive",
+        });
+        return;
+      }
+    } else if (!selectedLocation) {
       toast({
         title: "Error",
         description: "Please select a location on the map",
@@ -155,11 +192,15 @@ export default function HamletMapping() {
       return;
     }
 
-    createHamlet.mutate({
-      ...data,
-      latitude: selectedLocation.lat,
-      longitude: selectedLocation.lng,
-    });
+    const submitData = useManualEntry 
+      ? data 
+      : {
+          ...data,
+          latitude: selectedLocation!.lat.toString(),
+          longitude: selectedLocation!.lng.toString(),
+        };
+
+    createHamlet.mutate(submitData);
   };
 
   const handleCancel = () => {
@@ -200,29 +241,87 @@ export default function HamletMapping() {
 
       <div className="relative h-[calc(100vh-120px)]">
         {/* Map Container */}
-        <div 
-          ref={mapContainer} 
-          className="w-full h-full"
-          data-testid="map-container"
-        />
+        {useManualEntry ? (
+          <div className="w-full h-full flex items-center justify-center bg-gray-100">
+            <div className="text-center">
+              <MapPin className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-semibold text-gray-600 mb-2">Manual Entry Mode</h3>
+              <p className="text-gray-500 mb-4">Click "Add Hamlet Manually" to create a new hamlet</p>
+              <Button 
+                onClick={() => setShowForm(true)}
+                data-testid="button-manual-hamlet-entry-main"
+              >
+                Add Hamlet Manually
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div 
+            ref={mapContainer} 
+            className="w-full h-full"
+            data-testid="map-container"
+          />
+        )}
 
         {/* Instructions Overlay */}
         <div className="absolute top-4 left-4 bg-white p-4 rounded-lg shadow-lg max-w-sm">
           <h3 className="font-semibold mb-2">Instructions</h3>
-          <p className="text-sm text-gray-600">
-            Click on the map to place a new hamlet marker. A form will appear to enter hamlet details.
-          </p>
-          <div className="flex items-center mt-2 space-x-4">
-            <div className="flex items-center space-x-1">
-              <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-              <span className="text-xs">Existing Hamlets</span>
+          {useManualEntry ? (
+            <div>
+              <p className="text-sm text-gray-600 mb-2">
+                Map unavailable. Use manual entry mode below.
+              </p>
+              <Button 
+                onClick={() => setShowForm(true)}
+                className="w-full"
+                data-testid="button-manual-hamlet-entry"
+              >
+                Add Hamlet Manually
+              </Button>
             </div>
-            <div className="flex items-center space-x-1">
-              <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-              <span className="text-xs">New Location</span>
+          ) : (
+            <div>
+              <p className="text-sm text-gray-600">
+                Click on the map to place a new hamlet marker. A form will appear to enter hamlet details.
+              </p>
+              <div className="flex items-center mt-2 space-x-4">
+                <div className="flex items-center space-x-1">
+                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                  <span className="text-xs">Existing Hamlets</span>
+                </div>
+                <div className="flex items-center space-x-1">
+                  <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                  <span className="text-xs">New Location</span>
+                </div>
+              </div>
+              <Button 
+                onClick={() => setUseManualEntry(true)}
+                variant="outline"
+                size="sm"
+                className="w-full mt-2"
+                data-testid="button-switch-manual-entry"
+              >
+                Use Manual Entry Instead
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {/* Map Error Overlay */}
+        {mapError && (
+          <div className="absolute top-4 right-4 bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded max-w-sm">
+            <div className="flex">
+              <div className="flex-shrink-0">
+                <svg className="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
+                  <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                </svg>
+              </div>
+              <div className="ml-3">
+                <p className="text-sm">{mapError}</p>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Hamlet Form Overlay */}
         {showForm && (
@@ -335,14 +434,14 @@ export default function HamletMapping() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Assigned Field Agent</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value || undefined}>
+                          <Select onValueChange={(value) => field.onChange(value === "unassigned" ? null : value)} value={field.value ?? "unassigned"}>
                             <FormControl>
                               <SelectTrigger data-testid="select-assigned-agent">
                                 <SelectValue placeholder="Select field agent" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="">No agent assigned</SelectItem>
+                              <SelectItem value="unassigned">No agent assigned</SelectItem>
                               {agents.map((agent: any) => (
                                 <SelectItem key={agent.id} value={agent.id}>
                                   {agent.firstName} {agent.lastName} ({agent.email})
@@ -374,7 +473,49 @@ export default function HamletMapping() {
                       )}
                     />
 
-                    {selectedLocation && (
+                    {/* Manual coordinate entry for fallback mode */}
+                    {useManualEntry && (
+                      <div className="grid grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="latitude"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Latitude</FormLabel>
+                              <FormControl>
+                                <Input 
+                                  type="text" 
+                                  {...field} 
+                                  placeholder="e.g., 12.9716"
+                                  data-testid="input-hamlet-latitude"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="longitude"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Longitude</FormLabel>
+                              <FormControl>
+                                <Input 
+                                  type="text" 
+                                  {...field} 
+                                  placeholder="e.g., 77.5946"
+                                  data-testid="input-hamlet-longitude"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    )}
+
+                    {selectedLocation && !useManualEntry && (
                       <div className="bg-gray-50 p-3 rounded">
                         <p className="text-sm font-medium">Selected Location:</p>
                         <p className="text-sm text-gray-600">

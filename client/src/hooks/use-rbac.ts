@@ -23,13 +23,18 @@ export function useAuth() {
       setIsFirebaseLoading(false);
       
       if (user) {
-        // Get ID token and set Authorization header
-        const token = await user.getIdToken();
-        apiRequest.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+        try {
+          const token = await user.getIdToken();
+          apiRequest.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+          // Force refresh of any cached queries to use new auth
+          queryClient.invalidateQueries();
+        } catch (error) {
+          console.error('Error getting ID token:', error);
+          delete apiRequest.defaults.headers.common['Authorization'];
+        }
       } else {
-        // Clear authorization header
         delete apiRequest.defaults.headers.common['Authorization'];
-        queryClient.clear(); // Clear all cached data when logged out
+        queryClient.clear();
       }
     });
 

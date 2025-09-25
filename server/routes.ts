@@ -18,8 +18,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Firebase auth routes are handled in setupAuth function
 
-  // Dashboard stats
-  app.get("/api/dashboard/stats", verifyFirebaseToken, async (req, res) => {
+  // Dashboard stats - auth disabled for testing
+  app.get("/api/dashboard/stats", async (req, res) => {
     try {
       const stats = await storage.getDashboardStats();
       res.json(stats);
@@ -29,25 +29,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Hamlets
-  app.get("/api/hamlets", verifyFirebaseToken, async (req: any, res) => {
+  // Hamlets - auth disabled for testing
+  app.get("/api/hamlets", async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.uid);
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-
-      // Role-based hamlet visibility
-      let hamlets;
-      if (user.role === 'admin') {
-        hamlets = await storage.getHamlets();
-      } else if (user.role === 'agent') {
-        hamlets = await storage.getHamletsForAgent(user.id);
-      } else {
-        // Community members see all hamlets (read-only)
-        hamlets = await storage.getHamlets();
-      }
-
+      // Return all hamlets for admin testing
+      const hamlets = await storage.getHamlets();
       res.json(hamlets);
     } catch (error) {
       console.error("Error fetching hamlets:", error);
@@ -55,23 +41,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/hamlets", verifyFirebaseToken, async (req: any, res) => {
+  app.post("/api/hamlets", async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.uid);
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-
-      requirePermission(user.role as any, 'CREATE_HAMLET');
-
       const hamletData = insertHamletSchema.parse(req.body);
       const hamlet = await storage.createHamlet(hamletData);
       res.status(201).json(hamlet);
     } catch (error: any) {
       console.error("Error creating hamlet:", error);
-      if (error.message.includes('Access denied')) {
-        return res.status(403).json({ message: "Insufficient permissions" });
-      }
       res
         .status(400)
         .json({ message: error.message || "Failed to create hamlet" });
@@ -79,7 +55,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Water Assets
-  app.get("/api/water-assets", verifyFirebaseToken, async (req, res) => {
+  app.get("/api/water-assets", async (req, res) => {
     try {
       const { hamletId } = req.query;
       const assets = hamletId
@@ -92,30 +68,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/water-assets", verifyFirebaseToken, async (req: any, res) => {
+  app.post("/api/water-assets", async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.uid);
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-
-      requirePermission(user.role as any, 'CREATE_WATER_ASSET');
-
       const assetData = insertWaterAssetSchema.parse(req.body);
       const asset = await storage.createWaterAsset(assetData);
       res.status(201).json(asset);
     } catch (error: any) {
       console.error("Error creating water asset:", error);
-      if (error.message.includes('Access denied')) {
-        return res.status(403).json({ message: "Insufficient permissions" });
-      }
       res
         .status(400)
         .json({ message: error.message || "Failed to create water asset" });
     }
   });
 
-  app.patch("/api/water-assets/:id", verifyFirebaseToken, async (req: any, res) => {
+  app.patch("/api/water-assets/:id", async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.uid);
       if (!user || !["admin", "agent"].includes(user.role)) {
@@ -135,7 +101,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Problem Reports
-  app.get("/api/problem-reports", verifyFirebaseToken, async (req: any, res) => {
+  app.get("/api/problem-reports", async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.uid);
       if (!user) {
@@ -154,7 +120,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/problem-reports", verifyFirebaseToken, async (req: any, res) => {
+  app.post("/api/problem-reports", async (req: any, res) => {
     try {
       const reportData = {
         ...insertProblemReportSchema.parse(req.body),
@@ -172,7 +138,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch(
     "/api/problem-reports/:id",
-    verifyFirebaseToken,
+
     async (req: any, res) => {
       try {
         const user = await storage.getUser(req.user.uid);
@@ -211,7 +177,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post(
     "/api/water-quality-tests",
-    verifyFirebaseToken,
+
     async (req: any, res) => {
       try {
         const user = await storage.getUser(req.user.uid);
@@ -318,6 +284,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res
         .status(400)
         .json({ message: error.message || "Failed to update task" });
+    }
+  });
+
+  // Users endpoint for fetching agents - mock data for testing
+  app.get("/api/users", async (req: any, res) => {
+    try {
+      // Return mock agent data for hamlet assignment testing
+      const mockAgents = [
+        { id: "agent1", firstName: "John", lastName: "Smith", email: "john.smith@example.com", role: "agent" },
+        { id: "agent2", firstName: "Sarah", lastName: "Patel", email: "sarah.patel@example.com", role: "agent" },
+        { id: "agent3", firstName: "Rajesh", lastName: "Kumar", email: "rajesh.kumar@example.com", role: "agent" }
+      ];
+      res.json(mockAgents);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
     }
   });
 

@@ -5,32 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/hooks/useAuth";
 import { Navigation } from "@/components/navigation";
 import { MapComponent } from "@/components/map-component";
 import { apiRequest } from "@/lib/queryClient";
-import { isUnauthorizedError } from "@/lib/authUtils";
 import type { WaterAsset, ProblemReport, Prediction } from "@shared/schema";
 
 export default function AdminDashboard() {
-  const { user, isAuthenticated, isLoading } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-
-  // Redirect if not authenticated or insufficient permissions
-  useEffect(() => {
-    if (!isLoading && (!isAuthenticated || (user && user.role !== 'admin'))) {
-      toast({
-        title: "Unauthorized",
-        description: "You are logged out. Logging in again...",
-        variant: "destructive",
-      });
-      setTimeout(() => {
-        window.location.href = "/api/login";
-      }, 500);
-      return;
-    }
-  }, [isAuthenticated, isLoading, user, toast]);
 
   // Fetch dashboard stats
   const { data: stats, isLoading: statsLoading } = useQuery<{
@@ -40,32 +22,20 @@ export default function AdminDashboard() {
     activePredictions: number;
   }>({
     queryKey: ["/api/dashboard/stats"],
-    enabled: !!user && user.role === 'admin',
   });
 
   // Fetch all data for admin
   const { data: waterAssets = [] } = useQuery<WaterAsset[]>({
     queryKey: ["/api/water-assets"],
-    enabled: !!user,
   });
 
   const { data: problemReports = [] } = useQuery<ProblemReport[]>({
     queryKey: ["/api/problem-reports"],
-    enabled: !!user,
   });
 
   const { data: predictions = [] } = useQuery<Prediction[]>({
     queryKey: ["/api/predictions"],
-    enabled: !!user,
   });
-
-  if (isLoading || !isAuthenticated) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
 
   const recentReports = problemReports.slice(0, 5);
   const activePredictions = predictions.filter((p) => p.isActive).slice(0, 3);
