@@ -2,14 +2,37 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { LanguageToggle } from "@/components/language-toggle";
 import { useTranslation } from "@/lib/i18n";
-import { Link } from "wouter";
+import { login, handleRedirect } from "@/lib/firebase";
+import { useEffect } from "react";
+import { useAuth } from "@/hooks/use-rbac";
 
 export default function Landing() {
   const { t, tBilingual } = useTranslation();
+  const { isAuthenticated, isLoading } = useAuth();
+
+  useEffect(() => {
+    // Handle Firebase redirect result on page load
+    handleRedirect().catch(console.error);
+  }, []);
+
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      window.location.href = "/"; // This will trigger role-based redirect in App.tsx
+    }
+  }, [isAuthenticated]);
 
   const handleLogin = () => {
-    window.location.href = "/api/login";
+    login();
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
 
   return (

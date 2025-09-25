@@ -7,20 +7,42 @@ async function throwIfResNotOk(res: Response) {
   }
 }
 
-export async function apiRequest(
+// Create an Axios-like object for API requests
+export const apiRequest = {
+  defaults: {
+    headers: {
+      common: {} as Record<string, string>
+    }
+  },
+  async request(method: string, url: string, data?: unknown): Promise<Response> {
+    const headers = {
+      ...this.defaults.headers.common,
+      ...(data ? { "Content-Type": "application/json" } : {})
+    };
+
+    const res = await fetch(url, {
+      method,
+      headers,
+      body: data ? JSON.stringify(data) : undefined,
+      credentials: "include",
+    });
+
+    await throwIfResNotOk(res);
+    return res;
+  },
+  async get(url: string) { return this.request('GET', url); },
+  async post(url: string, data: unknown) { return this.request('POST', url, data); },
+  async patch(url: string, data: unknown) { return this.request('PATCH', url, data); },
+  async delete(url: string) { return this.request('DELETE', url); }
+};
+
+// Keep the old function for backward compatibility
+export async function apiRequestFunction(
   method: string,
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
-  const res = await fetch(url, {
-    method,
-    headers: data ? { "Content-Type": "application/json" } : {},
-    body: data ? JSON.stringify(data) : undefined,
-    credentials: "include",
-  });
-
-  await throwIfResNotOk(res);
-  return res;
+  return apiRequest.request(method, url, data);
 }
 
 type UnauthorizedBehavior = "returnNull" | "throw";
@@ -29,8 +51,13 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
+    const headers = {
+      ...apiRequest.defaults.headers.common
+    };
+
     const res = await fetch(queryKey.join("/") as string, {
       credentials: "include",
+      headers,
     });
 
     if (unauthorizedBehavior === "returnNull" && res.status === 401) {

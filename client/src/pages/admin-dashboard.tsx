@@ -154,13 +154,24 @@ export default function AdminDashboard() {
                   <h3 className="text-lg font-semibold">
                     क्षेत्रीय मानचित्र | Regional Map
                   </h3>
-                  <Tabs defaultValue="assets" className="w-auto">
-                    <TabsList className="grid w-full grid-cols-3">
-                      <TabsTrigger value="assets">Assets</TabsTrigger>
-                      <TabsTrigger value="predictions">Predictions</TabsTrigger>
-                      <TabsTrigger value="equity">Equity</TabsTrigger>
-                    </TabsList>
-                  </Tabs>
+                  <div className="flex items-center space-x-4">
+                    <Button
+                      onClick={() => window.location.href = '/admin/map-hamlets'}
+                      variant="outline"
+                      size="sm"
+                      data-testid="button-map-hamlet"
+                    >
+                      <i className="fas fa-map-marker-alt mr-2"></i>
+                      Map Hamlet
+                    </Button>
+                    <Tabs defaultValue="assets" className="w-auto">
+                      <TabsList className="grid w-full grid-cols-3">
+                        <TabsTrigger value="assets">Assets</TabsTrigger>
+                        <TabsTrigger value="predictions">Predictions</TabsTrigger>
+                        <TabsTrigger value="equity">Equity</TabsTrigger>
+                      </TabsList>
+                    </Tabs>
+                  </div>
                 </div>
                 <MapComponent 
                   waterAssets={waterAssets}

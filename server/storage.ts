@@ -31,8 +31,10 @@ export interface IStorage {
   
   // Hamlet operations
   getHamlets(): Promise<Hamlet[]>;
+  getHamletsForAgent(agentId: string): Promise<Hamlet[]>;
   getHamlet(id: string): Promise<Hamlet | undefined>;
   createHamlet(hamlet: InsertHamlet): Promise<Hamlet>;
+  updateHamlet(id: string, updates: Partial<Hamlet>): Promise<Hamlet>;
   
   // Water Asset operations
   getWaterAssets(): Promise<WaterAsset[]>;
@@ -108,6 +110,21 @@ export class DatabaseStorage implements IStorage {
   async createHamlet(hamlet: InsertHamlet): Promise<Hamlet> {
     const [newHamlet] = await db.insert(hamlets).values(hamlet).returning();
     return newHamlet;
+  }
+
+  async getHamletsForAgent(agentId: string): Promise<Hamlet[]> {
+    return await db.select().from(hamlets)
+      .where(eq(hamlets.assignedAgentId, agentId))
+      .orderBy(hamlets.name);
+  }
+
+  async updateHamlet(id: string, updates: Partial<Hamlet>): Promise<Hamlet> {
+    const [updatedHamlet] = await db
+      .update(hamlets)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(hamlets.id, id))
+      .returning();
+    return updatedHamlet;
   }
 
   // Water Asset operations

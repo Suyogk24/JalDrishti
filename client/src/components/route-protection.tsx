@@ -12,7 +12,7 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ 
   children, 
   requiredRole, 
-  fallbackPath = "/api/login",
+  fallbackPath = "/",
   showToast = true 
 }: ProtectedRouteProps) {
   const { isLoading, isAuthenticated, canAccessRoute, user } = useRBAC();

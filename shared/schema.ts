@@ -47,6 +47,9 @@ export const hamlets = pgTable("hamlets", {
   longitude: decimal("longitude", { precision: 10, scale: 7 }).notNull(),
   population: integer("population"),
   riskLevel: varchar("risk_level").default("low"), // low, medium, high
+  assignedAgentId: varchar("assigned_agent_id").references(() => users.id), // Field agent assigned to this hamlet
+  notes: text("notes"), // Admin notes about the hamlet
+  region: varchar("region"), // Administrative region/district
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

@@ -10,6 +10,7 @@ import Landing from "@/pages/landing";
 import CommunityDashboard from "@/pages/community-dashboard";
 import AgentDashboard from "@/pages/agent-dashboard";
 import AdminDashboard from "@/pages/admin-dashboard";
+import HamletMapping from "@/pages/hamlet-mapping";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useRBAC();
@@ -50,6 +51,11 @@ function Router() {
           <Route path="/admin">
             <AdminRoute>
               <AdminDashboard />
+            </AdminRoute>
+          </Route>
+          <Route path="/admin/map-hamlets">
+            <AdminRoute>
+              <HamletMapping />
             </AdminRoute>
           </Route>
         </>

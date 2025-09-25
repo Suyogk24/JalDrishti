@@ -30,9 +30,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Hamlets
-  app.get("/api/hamlets", verifyFirebaseToken, async (req, res) => {
+  app.get("/api/hamlets", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const hamlets = await storage.getHamlets();
+      const user = await storage.getUser(req.user.uid);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Role-based hamlet visibility
+      let hamlets;
+      if (user.role === 'admin') {
+        hamlets = await storage.getHamlets();
+      } else if (user.role === 'agent') {
+        hamlets = await storage.getHamletsForAgent(user.id);
+      } else {
+        // Community members see all hamlets (read-only)
+        hamlets = await storage.getHamlets();
+      }
+
       res.json(hamlets);
     } catch (error) {
       console.error("Error fetching hamlets:", error);
