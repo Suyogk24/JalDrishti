@@ -53,29 +53,36 @@ export default function AdminDashboard() {
     queryKey: ["/api/dashboard/stats"],
   });
 
-  // Fetch all data for admin
+  // Optimized data fetching with stale-while-revalidate strategy
   const { data: waterAssets = [] } = useQuery<WaterAsset[]>({
     queryKey: ["/api/water-assets"],
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 
   const { data: problemReports = [] } = useQuery<ProblemReport[]>({
     queryKey: ["/api/problem-reports"],
+    staleTime: 2 * 60 * 1000, // 2 minutes
   });
 
   const { data: predictions = [] } = useQuery<Prediction[]>({
     queryKey: ["/api/predictions"],
+    staleTime: 10 * 60 * 1000, // 10 minutes
   });
 
   const { data: tasks = [] } = useQuery<Task[]>({
     queryKey: ["/api/tasks"],
+    staleTime: 1 * 60 * 1000, // 1 minute
   });
 
   const { data: users = [] } = useQuery<User[]>({
     queryKey: ["/api/users"],
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
   const { data: hamlets = [] } = useQuery<any[]>({
     queryKey: ["/api/hamlets"],
+    staleTime: 10 * 60 * 1000, // 10 minutes
   });
 
   const recentReports = problemReports.slice(0, 5);
