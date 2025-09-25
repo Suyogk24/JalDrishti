@@ -15,7 +15,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import type { WaterAsset, ProblemReport, Prediction, Task, User } from "@shared/schema";
+import type { WaterAsset, ProblemReport, Prediction, Task, User, Hamlet } from "@shared/schema";
 
 const taskFormSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -72,6 +72,10 @@ export default function AdminDashboard() {
 
   const { data: users = [] } = useQuery<User[]>({
     queryKey: ["/api/users"],
+  });
+
+  const { data: hamlets = [] } = useQuery<any[]>({
+    queryKey: ["/api/hamlets"],
   });
 
   const recentReports = problemReports.slice(0, 5);
@@ -310,6 +314,7 @@ export default function AdminDashboard() {
                 </div>
                 <MapComponent 
                   waterAssets={waterAssets}
+                  hamlets={hamlets}
                   userRole="admin"
                   height="400px"
                 />

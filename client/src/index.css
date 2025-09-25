@@ -107,3 +107,34 @@
     @apply font-sans antialiased bg-background text-foreground;
   }
 }
+
+/* Fix flickering and map display issues */
+.leaflet-container {
+  background: #ffffff !important;
+  opacity: 1 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Prevent layout shifts and flickering */
+.card-elevated {
+  backface-visibility: hidden;
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+/* Smooth transitions to prevent flickering */
+.card-elevated, .btn, .button {
+  transition: all 0.2s ease-in-out;
+}
+
+/* Ensure map container has proper dimensions */
+.leaflet-container .leaflet-control-container {
+  pointer-events: auto;
+}
+
+/* Fix map zoom controls */
+.leaflet-container .leaflet-control-zoom {
+  box-shadow: 0 1px 5px rgba(0,0,0,0.65);
+  border-radius: 4px;
+}
