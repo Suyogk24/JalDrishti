@@ -11,6 +11,7 @@ import CommunityDashboard from "@/pages/community-dashboard";
 import AgentDashboard from "@/pages/agent-dashboard";
 import AdminDashboard from "@/pages/admin-dashboard";
 import HamletMapping from "@/pages/hamlet-mapping";
+import RainfallDashboard from "@/pages/rainfall-dashboard";
 
 function Router() {
   return (
@@ -31,6 +32,10 @@ function Router() {
       
       <Route path="/admin/map-hamlets">
         <HamletMapping />
+      </Route>
+
+      <Route path="/rainfall-dashboard">
+        <RainfallDashboard />
       </Route>
 
       {/* Fallback route */}

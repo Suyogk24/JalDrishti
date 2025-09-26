@@ -5,22 +5,40 @@ import { useTranslation } from "@/lib/i18n";
 import { login, handleRedirect } from "@/lib/firebase";
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/use-rbac";
+import { useLocation } from "wouter";
 
 export default function Landing() {
   const { t, tBilingual } = useTranslation();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isLoading } = useAuth();
+  const [, setLocation] = useLocation();
 
   useEffect(() => {
     // Handle Firebase redirect result on page load
     handleRedirect().catch(console.error);
   }, []);
 
-  // Redirect if already authenticated
+  // Redirect if already authenticated based on user role
   useEffect(() => {
-    if (isAuthenticated) {
-      window.location.href = "/"; // This will trigger role-based redirect in App.tsx
+    if (isAuthenticated && user?.role && !isLoading) {
+      // Add a small delay to prevent immediate redirect and allow user to see the landing page
+      const redirectTimer = setTimeout(() => {
+        switch (user.role) {
+          case 'admin':
+            setLocation('/admin');
+            break;
+          case 'agent':
+            setLocation('/agent');
+            break;
+          case 'community':
+          default:
+            setLocation('/community');
+            break;
+        }
+      }, 1000); // 1 second delay
+
+      return () => clearTimeout(redirectTimer);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user?.role, isLoading, setLocation]);
 
   const handleLogin = () => {
     login();
@@ -29,7 +47,28 @@ export default function Landing() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-lg text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show redirect message if authenticated
+  if (isAuthenticated && user?.role) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-green-50">
+        <div className="text-center">
+          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <i className="fas fa-check text-green-600 text-2xl"></i>
+          </div>
+          <h2 className="text-2xl font-semibold mb-2">Welcome back!</h2>
+          <p className="text-gray-600 mb-4">
+            Redirecting you to your {user.role} dashboard...
+          </p>
+          <div className="animate-pulse w-8 h-1 bg-primary rounded mx-auto"></div>
+        </div>
       </div>
     );
   }

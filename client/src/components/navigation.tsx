@@ -132,6 +132,22 @@ export function Navigation({ currentRole }: NavigationProps) {
                   </button>
                 </Link>
               ) : null}
+              
+              {user?.role === 'admin' ? (
+                <Link href="/rainfall-dashboard">
+                  <button 
+                    className={`py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap ${
+                      location === '/rainfall-dashboard'
+                        ? 'border-primary text-primary' 
+                        : 'border-transparent text-gray-500 hover:text-gray-700'
+                    }`}
+                    data-testid="nav-rainfall"
+                  >
+                    <i className="fas fa-cloud-rain mr-2"></i>
+                    वर्षा डेटा | Rainfall
+                  </button>
+                </Link>
+              ) : null}
             </div>
           </div>
         </nav>
@@ -177,6 +193,20 @@ export function Navigation({ currentRole }: NavigationProps) {
                 >
                   <i className="fas fa-chart-bar text-xl mb-1"></i>
                   <span className="text-xs">प्रशासक</span>
+                </button>
+              </Link>
+            ) : null}
+            
+            {user?.role === 'admin' ? (
+              <Link href="/rainfall-dashboard">
+                <button 
+                  className={`flex flex-col items-center py-2 px-3 ${
+                    location === '/rainfall-dashboard' ? 'text-primary' : 'text-gray-500'
+                  }`}
+                  data-testid="mobile-nav-rainfall"
+                >
+                  <i className="fas fa-cloud-rain text-xl mb-1"></i>
+                  <span className="text-xs">वर्षा</span>
                 </button>
               </Link>
             ) : null}

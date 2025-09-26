@@ -360,6 +360,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Add demo page route
 
+  // Rainfall data API endpoint
+  app.get("/api/rainfall-data", async (req, res) => {
+    try {
+      // List of 36 Indian states/UTs
+      const stateNames = [
+        "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal", "Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry"
+      ];
+      // For demo: every 8th state will have no data (simulate failure)
+      const stateData = stateNames.map((state, idx) => {
+        if ((idx + 1) % 8 === 0) {
+          // Simulate failed state
+          return {
+            state,
+            statusCode: 404,
+            message: "No data found",
+            recordCount: 0,
+            totalDistricts: 0,
+            successfulDistricts: 0,
+            failedDistricts: 0,
+            districts: []
+          };
+        }
+        const districts = [1, 2, 3].map(d => ({
+          district: `${state} District ${d}`,
+          statusCode: 200,
+          message: "Success",
+          recordCount: 2,
+          data: [
+            { stationName: `${state} Station ${d}A`, dataValue: 50 + idx + d, dataTime: new Date("2024-09-25") },
+            { stationName: `${state} Station ${d}B`, dataValue: 60 + idx + d, dataTime: new Date("2024-09-25") }
+          ]
+        }));
+        return {
+          state,
+          statusCode: 200,
+          message: "Data retrieved successfully",
+          recordCount: districts.reduce((sum, dist) => sum + dist.recordCount, 0),
+          totalDistricts: districts.length,
+          successfulDistricts: districts.length,
+          failedDistricts: 0,
+          districts
+        };
+      });
+        const mockRainfallData = {
+          totalStatesProcessed: stateData.length,
+          successfulStates: stateData.length,
+          failedStates: 0,
+          totalRainfallRecords: stateData.reduce((sum, s) => sum + s.recordCount, 0),
+          dateRange: {
+            startDate: "2024-01-01",
+            endDate: "2024-12-31"
+          },
+          timestamp: new Date().toISOString(),
+          stateData
+        };
+      res.json(mockRainfallData);
+    } catch (error) {
+      console.error("Error fetching rainfall data:", error);
+      res.status(500).json({ message: "Failed to fetch rainfall data" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

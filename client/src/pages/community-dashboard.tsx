@@ -46,7 +46,7 @@ export default function CommunityDashboard() {
     );
   }
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: string): string => {
     switch (status) {
       case "resolved": return "bg-secondary text-white";
       case "in-progress": return "bg-warning text-white";
@@ -166,13 +166,13 @@ export default function CommunityDashboard() {
                           {getProblemTypeText(report.type)}
                         </p>
                         <p className="text-sm text-gray-600">
-                          {new Date(report.createdAt).toLocaleDateString('hi-IN')} | {' '}
-                          {new Date(report.createdAt).toLocaleDateString('en-US')}
+                          {report.createdAt ? new Date(report.createdAt).toLocaleDateString('hi-IN') : "N/A"} | {' '}
+                          {report.createdAt ? new Date(report.createdAt).toLocaleDateString('en-US') : "N/A"}
                         </p>
                       </div>
                     </div>
-                    <Badge className={`text-sm ${getStatusColor(report.status)}`}>
-                      {getStatusText(report.status)}
+                    <Badge className={`text-sm ${getStatusColor(report.status ?? "")}`}>
+                      {getStatusText(report.status ?? "")}
                     </Badge>
                   </div>
                 ))}
