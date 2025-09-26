@@ -43,13 +43,14 @@ export const hamlets = pgTable("hamlets", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: varchar("name").notNull(),
   nameHindi: varchar("name_hindi"),
+  city: varchar("city"), // City name where hamlet is located
   latitude: decimal("latitude", { precision: 10, scale: 7 }).notNull(),
   longitude: decimal("longitude", { precision: 10, scale: 7 }).notNull(),
   population: integer("population"),
   riskLevel: varchar("risk_level").default("low"), // low, medium, high
   assignedAgentId: varchar("assigned_agent_id").references(() => users.id), // Field agent assigned to this hamlet
   notes: text("notes"), // Admin notes about the hamlet
-  region: varchar("region"), // Administrative region/district
+  region: varchar("region"), // Administrative region/district/state
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

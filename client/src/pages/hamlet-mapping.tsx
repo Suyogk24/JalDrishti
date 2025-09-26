@@ -40,6 +40,7 @@ export default function HamletMapping() {
     defaultValues: {
       name: "",
       nameHindi: "",
+      city: "",
       population: undefined,
       riskLevel: "low",
       region: "",
@@ -162,8 +163,10 @@ export default function HamletMapping() {
         <div class="p-2">
           <h3 class="font-semibold">${hamlet.name}</h3>
           ${hamlet.nameHindi ? `<p class="text-sm text-gray-600">${hamlet.nameHindi}</p>` : ''}
-          ${hamlet.population ? `<p class="text-sm">Population: ${hamlet.population}</p>` : ''}
-          <p class="text-sm">Risk Level: ${hamlet.riskLevel}</p>
+          ${hamlet.city ? `<p class="text-sm"><strong>City:</strong> ${hamlet.city}</p>` : ''}
+          ${hamlet.region ? `<p class="text-sm"><strong>Region:</strong> ${hamlet.region}</p>` : ''}
+          ${hamlet.population ? `<p class="text-sm"><strong>Population:</strong> ${hamlet.population}</p>` : ''}
+          <p class="text-sm"><strong>Risk Level:</strong> ${hamlet.riskLevel}</p>
           ${hamlet.assignedAgentId ? `<p class="text-sm text-blue-600">Agent Assigned</p>` : ''}
         </div>
       `);
@@ -212,7 +215,8 @@ export default function HamletMapping() {
     if (map.current) {
       const markers = document.querySelectorAll('.mapboxgl-marker');
       markers.forEach(marker => {
-        if (marker.querySelector('.mapboxgl-marker-anchor')?.style.backgroundColor === 'red') {
+        const anchor = marker.querySelector('.mapboxgl-marker-anchor') as HTMLElement | null;
+        if (anchor?.style.backgroundColor === 'red') {
           marker.remove();
         }
       });
@@ -373,12 +377,26 @@ export default function HamletMapping() {
 
                     <FormField
                       control={form.control}
+                      name="city"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>City</FormLabel>
+                          <FormControl>
+                            <Input {...field} value={field.value || ''} placeholder="Enter city name" data-testid="input-hamlet-city" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
                       name="region"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Region/District</FormLabel>
+                          <FormLabel>Region/District/State</FormLabel>
                           <FormControl>
-                            <Input {...field} value={field.value || ''} data-testid="input-hamlet-region" />
+                            <Input {...field} value={field.value || ''} placeholder="Enter region/district/state" data-testid="input-hamlet-region" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -411,7 +429,7 @@ export default function HamletMapping() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Risk Level</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select onValueChange={field.onChange} defaultValue={field.value ?? undefined}>
                             <FormControl>
                               <SelectTrigger data-testid="select-risk-level">
                                 <SelectValue placeholder="Select risk level" />
