@@ -212,7 +212,8 @@ export default function HamletMapping() {
     if (map.current) {
       const markers = document.querySelectorAll('.mapboxgl-marker');
       markers.forEach(marker => {
-        if (marker.querySelector('.mapboxgl-marker-anchor')?.style.backgroundColor === 'red') {
+        const anchor = marker.querySelector('.mapboxgl-marker-anchor') as HTMLElement;
+        if (anchor?.style.backgroundColor === 'red') {
           marker.remove();
         }
       });
@@ -411,7 +412,7 @@ export default function HamletMapping() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Risk Level</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select onValueChange={field.onChange} defaultValue={field.value || "low"}>
                             <FormControl>
                               <SelectTrigger data-testid="select-risk-level">
                                 <SelectValue placeholder="Select risk level" />
