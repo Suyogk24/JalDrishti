@@ -10,7 +10,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { Navigation } from "@/components/navigation";
-import { ManagementTables } from "./admin-dashboard-tables";
 import { MapComponent } from "@/components/map-component";
 import { apiRequest } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
@@ -113,48 +112,6 @@ export default function AdminDashboard() {
     }
   });
 
-  // Helper functions
-  const getPriorityColor = (priority: string) => {
-    switch (priority) {
-      case 'high': return 'bg-red-500 text-white';
-      case 'medium': return 'bg-yellow-500 text-white';
-      case 'low': return 'bg-green-500 text-white';
-      default: return 'bg-gray-500 text-white';
-    }
-  };
-
-  const getAlertLevelColor = (level: string) => {
-    switch (level) {
-      case 'critical': return 'border-red-200 bg-red-50';
-      case 'high': return 'border-red-200 bg-red-50';
-      case 'medium': return 'border-yellow-200 bg-yellow-50';
-      case 'low': return 'border-blue-200 bg-blue-50';
-      default: return 'border-gray-200 bg-gray-50';
-    }
-  };
-
-  // Export functionality
-  const handleExport = () => {
-    const exportData = {
-      users: users.length,
-      tasks: tasks.length,
-      reports: problemReports.length,
-      waterAssets: waterAssets.length,
-      hamlets: hamlets.length,
-      timestamp: new Date().toISOString()
-    };
-
-    const dataStr = JSON.stringify(exportData, null, 2);
-    const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
-    const exportFileDefaultName = `water-management-report-${new Date().toISOString().split('T')[0]}.json`;
-    const linkElement = document.createElement('a');
-    linkElement.setAttribute('href', dataUri);
-    linkElement.setAttribute('download', exportFileDefaultName);
-    linkElement.click();
-    
-    toast({ title: "Success", description: "Report exported successfully" });
-  };
-
   // Mutations
   const createTaskMutation = useMutation({
     mutationFn: (data: any) => apiRequest.post("/api/tasks", data),
@@ -166,6 +123,29 @@ export default function AdminDashboard() {
     },
     onError: (error: any) => {
       toast({ title: "Error", description: error.message || "Failed to create task", variant: "destructive" });
+    }
+  });
+
+  const updateTaskMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: any }) => apiRequest.patch(`/api/tasks/${id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      toast({ title: "Success", description: "Task updated successfully" });
+      setEditingTask(null);
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to update task", variant: "destructive" });
+    }
+  });
+
+  const deleteTaskMutation = useMutation({
+    mutationFn: (id: string) => apiRequest.delete(`/api/tasks/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      toast({ title: "Success", description: "Task deleted successfully" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to delete task", variant: "destructive" });
     }
   });
 
@@ -182,13 +162,77 @@ export default function AdminDashboard() {
     }
   });
 
-  // Form handlers
+  const updateUserMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: any }) => apiRequest.patch(`/api/admin/users/${id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({ title: "Success", description: "User updated successfully" });
+      setEditingUser(null);
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to update user", variant: "destructive" });
+    }
+  });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: (id: string) => apiRequest.delete(`/api/admin/users/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({ title: "Success", description: "User deleted successfully" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to delete user", variant: "destructive" });
+    }
+  });
+
+  // Export function
+  const handleExport = async () => {
+    try {
+      const response = await fetch("/api/admin/export");
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'water_management_report.json';
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      toast({ title: "Success", description: "Report exported successfully" });
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to export report", variant: "destructive" });
+    }
+  };
+
   const onTaskSubmit = (data: any) => {
-    createTaskMutation.mutate(data);
+    const taskData = {
+      ...data,
+      dueDate: data.dueDate ? new Date(data.dueDate).toISOString() : undefined
+    };
+    createTaskMutation.mutate(taskData);
   };
 
   const onUserSubmit = (data: any) => {
     createUserMutation.mutate(data);
+  };
+
+  const getPriorityColor = (priority: string) => {
+    switch (priority) {
+      case "high": return "bg-error text-white";
+      case "medium": return "bg-warning text-white";
+      case "low": return "bg-secondary text-white";
+      default: return "bg-gray-500 text-white";
+    }
+  };
+
+  const getAlertLevelColor = (level: string) => {
+    switch (level) {
+      case "critical": return "border-red-500 bg-red-50";
+      case "high": return "border-red-400 bg-red-50";
+      case "medium": return "border-yellow-400 bg-yellow-50";
+      case "low": return "border-blue-400 bg-blue-50";
+      default: return "border-gray-400 bg-gray-50";
+    }
   };
 
   return (
@@ -196,55 +240,49 @@ export default function AdminDashboard() {
       <Navigation currentRole="admin" />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* Header */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">
-            प्रशासक डैशबोर्ड | Admin Dashboard
-          </h1>
-          <p className="text-gray-600">
-            जल प्रबंधन प्रणाली का नियंत्रण केंद्र | Control center for water management system
-          </p>
-        </div>
-
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          {/* Total Hamlets */}
-          <Card className="card-elevated hover:shadow-lg transition-shadow">
-            <CardContent className="p-4 text-center">
-              <i className="fas fa-home text-2xl text-primary mb-2"></i>
+        {/* Dashboard Stats */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          <Card className="card-elevated">
+            <CardContent className="p-6 text-center">
+              <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <i className="fas fa-map-marked-alt text-primary text-xl"></i>
+              </div>
               <h3 className="text-2xl font-bold text-gray-900" data-testid="text-total-hamlets">
-                {statsLoading ? "..." : hamlets.length || 0}
+                {statsLoading ? "..." : stats?.totalHamlets || 0}
               </h3>
-              <p className="text-sm text-gray-600">कुल गांव | Total Hamlets</p>
+              <p className="text-sm text-gray-600">गांव | Hamlets</p>
             </CardContent>
           </Card>
 
-          {/* Water Assets */}
-          <Card className="card-elevated hover:shadow-lg transition-shadow">
-            <CardContent className="p-4 text-center">
-              <i className="fas fa-tint text-2xl text-primary mb-2"></i>
-              <h3 className="text-2xl font-bold text-gray-900" data-testid="text-water-assets">
-                {statsLoading ? "..." : waterAssets.length || 0}
+          <Card className="card-elevated">
+            <CardContent className="p-6 text-center">
+              <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <i className="fas fa-tint text-secondary text-xl"></i>
+              </div>
+              <h3 className="text-2xl font-bold text-gray-900" data-testid="text-total-assets">
+                {statsLoading ? "..." : stats?.totalWaterAssets || 0}
               </h3>
-              <p className="text-sm text-gray-600">जल संपत्ति | Water Assets</p>
+              <p className="text-sm text-gray-600">जल स्रोत | Water Assets</p>
             </CardContent>
           </Card>
 
-          {/* Pending Reports */}
-          <Card className="card-elevated hover:shadow-lg transition-shadow">
-            <CardContent className="p-4 text-center">
-              <i className="fas fa-exclamation-triangle text-2xl text-primary mb-2"></i>
-              <h3 className="text-2xl font-bold text-gray-900" data-testid="text-pending-reports">
-                {statsLoading ? "..." : problemReports.filter(r => r.status !== 'resolved').length || 0}
+          <Card className="card-elevated">
+            <CardContent className="p-6 text-center">
+              <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <i className="fas fa-exclamation-triangle text-warning text-xl"></i>
+              </div>
+              <h3 className="text-2xl font-bold text-gray-900" data-testid="text-pending-issues">
+                {statsLoading ? "..." : stats?.pendingReports || 0}
               </h3>
-              <p className="text-sm text-gray-600">लंबित रिपोर्ट | Pending Reports</p>
+              <p className="text-sm text-gray-600">लंबित मुद्दे | Pending Issues</p>
             </CardContent>
           </Card>
 
-          {/* AI Alerts */}
-          <Card className="card-elevated hover:shadow-lg transition-shadow">
-            <CardContent className="p-4 text-center">
-              <i className="fas fa-robot text-2xl text-primary mb-2"></i>
+          <Card className="card-elevated">
+            <CardContent className="p-6 text-center">
+              <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <i className="fas fa-chart-line text-error text-xl"></i>
+              </div>
               <h3 className="text-2xl font-bold text-gray-900" data-testid="text-ai-alerts">
                 {statsLoading ? "..." : stats?.activePredictions || 0}
               </h3>
@@ -441,11 +479,11 @@ export default function AdminDashboard() {
                                 <Select onValueChange={field.onChange} value={field.value}>
                                   <FormControl>
                                     <SelectTrigger data-testid="select-user-role">
-                                      <SelectValue />
+                                      <SelectValue placeholder="Select role" />
                                     </SelectTrigger>
                                   </FormControl>
                                   <SelectContent>
-                                    <SelectItem value="community">Community</SelectItem>
+                                    <SelectItem value="community">Community User</SelectItem>
                                     <SelectItem value="field_agent">Field Agent</SelectItem>
                                     <SelectItem value="admin">Admin</SelectItem>
                                   </SelectContent>
@@ -696,14 +734,6 @@ export default function AdminDashboard() {
             </Card>
           </div>
         </div>
-
-        {/* Management Tables */}
-        <ManagementTables
-          showTasksTable={showTasksTable}
-          setShowTasksTable={setShowTasksTable}
-          showUsersTable={showUsersTable}
-          setShowUsersTable={setShowUsersTable}
-        />
       </main>
     </div>
   );
