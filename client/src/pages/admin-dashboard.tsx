@@ -15,7 +15,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import type { WaterAsset, ProblemReport, Prediction, Task, User, Hamlet } from "@shared/schema";
+import type { WaterAsset, ProblemReport, Prediction, Task, User } from "@shared/schema";
 
 const taskFormSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -53,36 +53,25 @@ export default function AdminDashboard() {
     queryKey: ["/api/dashboard/stats"],
   });
 
-  // Optimized data fetching with stale-while-revalidate strategy
+  // Fetch all data for admin
   const { data: waterAssets = [] } = useQuery<WaterAsset[]>({
     queryKey: ["/api/water-assets"],
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 
   const { data: problemReports = [] } = useQuery<ProblemReport[]>({
     queryKey: ["/api/problem-reports"],
-    staleTime: 2 * 60 * 1000, // 2 minutes
   });
 
   const { data: predictions = [] } = useQuery<Prediction[]>({
     queryKey: ["/api/predictions"],
-    staleTime: 10 * 60 * 1000, // 10 minutes
   });
 
   const { data: tasks = [] } = useQuery<Task[]>({
     queryKey: ["/api/tasks"],
-    staleTime: 1 * 60 * 1000, // 1 minute
   });
 
   const { data: users = [] } = useQuery<User[]>({
     queryKey: ["/api/users"],
-    staleTime: 5 * 60 * 1000, // 5 minutes
-  });
-
-  const { data: hamlets = [] } = useQuery<any[]>({
-    queryKey: ["/api/hamlets"],
-    staleTime: 10 * 60 * 1000, // 10 minutes
   });
 
   const recentReports = problemReports.slice(0, 5);
@@ -321,7 +310,6 @@ export default function AdminDashboard() {
                 </div>
                 <MapComponent 
                   waterAssets={waterAssets}
-                  hamlets={hamlets}
                   userRole="admin"
                   height="400px"
                 />
